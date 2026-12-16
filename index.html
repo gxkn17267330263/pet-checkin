@@ -139,6 +139,70 @@
   }
   .planet-empty { font-size: 13px; line-height: 1.7; color: var(--text-dim); }
 
+  /* 打卡日历 */
+  .cal-head {
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px; margin-bottom: 12px;
+  }
+  .cal-title { font-size: 16px; font-weight: 600; }
+  .cal-nav { display: flex; align-items: center; gap: 6px; }
+  .cal-btn {
+    min-width: 38px; min-height: 38px; padding: 0 10px; border-radius: 10px;
+    border: 1px solid var(--border); background: rgba(245,241,234,0.06);
+    color: var(--text); font-family: inherit; font-size: 14px; font-weight: 600;
+    line-height: 1; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .cal-btn:active { transform: scale(0.95); }
+  .cal-week { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; margin-bottom: 6px; }
+  .cal-week span { text-align: center; font-size: 10px; color: var(--text-dim); }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+  .cal-cell {
+    position: relative; aspect-ratio: 1 / 1; min-height: 34px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(245,241,234,0.04); border: 1px solid transparent;
+    border-radius: 10px; color: var(--text-dim); font-size: 13px;
+    overflow: hidden; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .cal-cell.blank { background: transparent; border-color: transparent; cursor: default; }
+  .cal-cell.done { background: rgba(244,162,97,0.16); border-color: rgba(244,162,97,0.32); }
+  .cal-cell.today { border-color: var(--accent); }
+  .cal-cell:active { transform: scale(0.96); }
+  .cal-cell img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+  .cal-num {
+    position: relative; z-index: 2; padding: 1px 5px; border-radius: 6px;
+    font-size: 12px; font-weight: 700; color: var(--text-dim);
+  }
+  .cal-cell.photo .cal-num { background: rgba(0,0,0,0.6); color: #fff; }
+  .cal-cell.done .cal-num { color: var(--accent); }
+  .cal-legend { margin-top: 10px; font-size: 12px; color: var(--text-dim); }
+
+  /* 当天详情弹层 */
+  body.modal-open { overflow: hidden; }
+  .modal {
+    display: none; position: fixed; inset: 0; z-index: 60;
+    background: rgba(0,0,0,0.72); padding: 20px;
+  }
+  .modal.open { display: flex; align-items: center; justify-content: center; }
+  .modal-card {
+    width: 100%; max-width: 460px; max-height: 88vh; overflow: auto;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 18px; padding: 16px;
+  }
+  .modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+  .modal-title { font-size: 15px; font-weight: 700; }
+  .modal-close {
+    flex-shrink: 0; width: 34px; height: 34px; border: none; border-radius: 50%;
+    background: rgba(245,241,234,0.08); color: var(--text);
+    font-size: 18px; line-height: 1; cursor: pointer;
+  }
+  .modal-img {
+    display: block; width: 100%; max-height: 60vh; object-fit: contain;
+    border-radius: 12px; background: #111;
+  }
+  .modal-hint { margin-top: 12px; text-align: center; font-size: 14px; color: var(--text); }
+  .modal-hint.dim { color: var(--text-dim); }
+  .modal-meta { margin-top: 6px; text-align: center; font-size: 12px; color: var(--text-dim); }
+
   @media (min-width: 768px) {
     .main-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; }
     .upload-zone { height: 300px; }
@@ -152,6 +216,12 @@
     .quota { width: 100%; }
     .post-gallery { grid-template-columns: repeat(2, 1fr); }
     .thumb-grid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+    .cal-grid, .cal-week { gap: 4px; }
+    .cal-cell { min-height: 30px; border-radius: 8px; }
+    .cal-num { font-size: 11px; padding: 0 4px; }
+    .cal-week span { font-size: 9px; }
+    .modal { padding: 12px; }
+    .modal-card { padding: 14px; border-radius: 16px; }
   }
 </style>
 </head>
@@ -187,6 +257,22 @@
         </div>
       </div>
     </div>
+
+    <div class='card'>
+      <div class='cal-head'>
+        <div class='cal-title' id='calTitle'>2026年12月</div>
+        <div class='cal-nav'>
+          <button class='cal-btn' id='calPrev' type='button' aria-label='上个月'>‹</button>
+          <button class='cal-btn' id='calTodayBtn' type='button'>本月</button>
+          <button class='cal-btn' id='calNext' type='button' aria-label='下个月'>›</button>
+        </div>
+      </div>
+      <div class='cal-week'>
+        <span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span>
+      </div>
+      <div class='cal-grid' id='calGrid'></div>
+      <div class='cal-legend' id='calLegend'>本月已打卡 0 天</div>
+    </div>
   </section>
 
   <section class='view' id='viewPlanet'>
@@ -212,6 +298,18 @@
     </div>
   </section>
  </div>
+
+<div class='modal' id='dayModal'>
+  <div class='modal-card' role='dialog' aria-modal='true' aria-labelledby='dayModalTitle'>
+    <div class='modal-head'>
+      <div class='modal-title' id='dayModalTitle'>2026年12月16日</div>
+      <button class='modal-close' id='dayModalClose' type='button' aria-label='关闭'>×</button>
+    </div>
+    <img class='modal-img' id='dayModalImg' alt='当天打卡照片' style='display:none;'>
+    <div class='modal-hint' id='dayModalHint'>已完成打卡</div>
+    <div class='modal-meta' id='dayModalMeta'></div>
+  </div>
+</div>
 
 <script>
 /* ========== 常量 ========== */
@@ -611,6 +709,8 @@ async function refresh() {
   }
 
   await renderTimeline(dates);
+
+  await renderCalendar();
 }
 
 /* ========== 动物星球：状态 ========== */
@@ -895,6 +995,7 @@ fileInput.addEventListener('change', async (event) => {
       statusText.textContent = '照片已就绪（' + formatSize(blob.size) + '），点击「今日打卡」保存';
     }
     await renderTimeline(loadDates());
+    await renderCalendar();
   } catch (err) {
     console.warn(err);
     statusText.textContent = '照片处理失败：' + (err && err.message ? err.message : '请换一张试试');
@@ -925,6 +1026,168 @@ checkinBtn.addEventListener('click', async () => {
   } finally {
     busy = false;
   }
+});
+
+/* ========== 打卡日历 ========== */
+const WEEKDAY_NAMES = ['日', '一', '二', '三', '四', '五', '六'];
+const calTitle = document.getElementById('calTitle');
+const calGrid = document.getElementById('calGrid');
+const calLegend = document.getElementById('calLegend');
+const calPrev = document.getElementById('calPrev');
+const calNext = document.getElementById('calNext');
+const calTodayBtn = document.getElementById('calTodayBtn');
+const dayModal = document.getElementById('dayModal');
+const dayModalTitle = document.getElementById('dayModalTitle');
+const dayModalImg = document.getElementById('dayModalImg');
+const dayModalHint = document.getElementById('dayModalHint');
+const dayModalMeta = document.getElementById('dayModalMeta');
+const dayModalClose = document.getElementById('dayModalClose');
+
+let calYear = new Date().getFullYear();
+let calMonth = new Date().getMonth();
+let calUrls = [];
+let calModalUrl = null;
+
+async function renderCalendar() {
+  const dates = new Set(loadDates());
+  const photos = await safeGetAllPhotos();
+  const today = dateKey();
+
+  calUrls.forEach((url) => URL.revokeObjectURL(url));
+  calUrls = [];
+
+  calTitle.textContent = calYear + '年' + (calMonth + 1) + '月';
+  calGrid.textContent = '';
+
+  const firstDay = new Date(calYear, calMonth, 1);
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const offset = (firstDay.getDay() + 6) % 7; /* 周一为第一列 */
+
+  const frag = document.createDocumentFragment();
+
+  for (let i = 0; i < offset; i += 1) {
+    const blank = document.createElement('div');
+    blank.className = 'cal-cell blank';
+    frag.appendChild(blank);
+  }
+
+  let doneCount = 0;
+
+  for (let day = 1; day <= daysInMonth; day += 1) {
+    const key = calYear + '-' + pad2(calMonth + 1) + '-' + pad2(day);
+    const blob = photos.get(key);
+    const has = dates.has(key) || !!blob;
+
+    const cell = document.createElement('div');
+    cell.className = 'cal-cell';
+    cell.dataset.date = key;
+    cell.setAttribute('role', 'button');
+    cell.setAttribute('tabindex', '0');
+    cell.setAttribute('aria-label', formatDateLong(key) + (has ? ' 已打卡' : ' 未打卡'));
+
+    if (blob) {
+      const url = URL.createObjectURL(blob);
+      calUrls.push(url);
+      const im = document.createElement('img');
+      im.src = url;
+      im.alt = prettyDate(key) + ' 打卡照片';
+      cell.appendChild(im);
+      cell.classList.add('photo', 'done');
+    } else if (has) {
+      cell.classList.add('done');
+    }
+
+    if (has) doneCount += 1;
+    if (key === today) cell.classList.add('today');
+
+    const num = document.createElement('span');
+    num.className = 'cal-num';
+    num.textContent = String(day);
+    cell.appendChild(num);
+
+    frag.appendChild(cell);
+  }
+
+  calGrid.appendChild(frag);
+  calLegend.textContent = '本月已打卡 ' + doneCount + ' 天';
+}
+
+async function openDayDetail(key) {
+  const checked = loadDates().includes(key);
+  const blob = await safeGetPhoto(key);
+  const parts = key.split('-');
+  const dt = new Date(Number(parts[0]), Number(parts[1]) - 1, Number(parts[2]));
+
+  dayModalTitle.textContent = formatDateLong(key) + ' · 星期' + WEEKDAY_NAMES[dt.getDay()];
+
+  if (calModalUrl) { URL.revokeObjectURL(calModalUrl); calModalUrl = null; }
+
+  if (blob) {
+    calModalUrl = URL.createObjectURL(blob);
+    dayModalImg.src = calModalUrl;
+    dayModalImg.style.display = 'block';
+    dayModalMeta.textContent = '照片 ' + formatSize(blob.size) + ' · 本地压缩存储';
+  } else {
+    dayModalImg.removeAttribute('src');
+    dayModalImg.style.display = 'none';
+    dayModalMeta.textContent = '';
+  }
+
+  dayModalHint.textContent = checked ? '已完成打卡' : '这天没有打卡记录';
+  dayModalHint.classList.toggle('dim', !checked);
+
+  dayModal.classList.add('open');
+  document.body.classList.add('modal-open');
+}
+
+function closeDayDetail() {
+  dayModal.classList.remove('open');
+  document.body.classList.remove('modal-open');
+  if (calModalUrl) { URL.revokeObjectURL(calModalUrl); calModalUrl = null; }
+  dayModalImg.removeAttribute('src');
+}
+
+calGrid.addEventListener('click', (event) => {
+  const cell = event.target.closest('.cal-cell');
+  if (!cell || !cell.dataset.date) return;
+  openDayDetail(cell.dataset.date).catch((err) => console.warn(err));
+});
+
+calGrid.addEventListener('keydown', (event) => {
+  if (event.key !== 'Enter' && event.key !== ' ') return;
+  const cell = event.target.closest('.cal-cell');
+  if (!cell || !cell.dataset.date) return;
+  event.preventDefault();
+  openDayDetail(cell.dataset.date).catch((err) => console.warn(err));
+});
+
+calPrev.addEventListener('click', () => {
+  calMonth -= 1;
+  if (calMonth < 0) { calMonth = 11; calYear -= 1; }
+  renderCalendar().catch((err) => console.warn(err));
+});
+
+calNext.addEventListener('click', () => {
+  calMonth += 1;
+  if (calMonth > 11) { calMonth = 0; calYear += 1; }
+  renderCalendar().catch((err) => console.warn(err));
+});
+
+calTodayBtn.addEventListener('click', () => {
+  const now = new Date();
+  calYear = now.getFullYear();
+  calMonth = now.getMonth();
+  renderCalendar().catch((err) => console.warn(err));
+});
+
+dayModal.addEventListener('click', (event) => {
+  if (event.target === dayModal) closeDayDetail();
+});
+
+dayModalClose.addEventListener('click', closeDayDetail);
+
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape' && dayModal.classList.contains('open')) closeDayDetail();
 });
 
 /* ========== 模式切换 ========== */
