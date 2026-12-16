@@ -1,0 +1,968 @@
+<!DOCTYPE html>
+<html lang='zh-CN'>
+<head>
+<meta charset='UTF-8'>
+<meta name='viewport' content='width=device-width, initial-scale=1.0, viewport-fit=cover'>
+<title>宠物日记 · 动物星球</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #1A1A1A;
+    --card: #242424;
+    --text: #F5F1EA;
+    --text-dim: rgba(245,241,234,0.6);
+    --accent: #F4A261;
+    --danger: #E76F51;
+    --border: rgba(245,241,234,0.08);
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+    min-height: 100dvh;
+    padding: 20px;
+    display: flex;
+    justify-content: center;
+  }
+  .app { width: 100%; max-width: 1200px; }
+  .header {
+    display: flex; justify-content: space-between; align-items: center;
+    margin-bottom: 14px; gap: 12px;
+  }
+  .title { font-size: 22px; font-weight: 700; }
+  .streak { color: var(--accent); font-weight: 600; font-size: 15px; white-space: nowrap; }
+
+  /* 顶部模式切换 */
+  .tabs {
+    display: flex; gap: 6px; padding: 4px; margin-bottom: 16px;
+    background: rgba(245,241,234,0.06); border-radius: 999px;
+  }
+  .tab {
+    flex: 1; min-height: 44px; border: none; border-radius: 999px;
+    background: transparent; color: var(--text-dim); font-family: inherit;
+    font-size: 15px; font-weight: 600; cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+  }
+  .tab.active { background: var(--accent); color: #1A1A1A; }
+
+  .view { display: none; }
+  .view.active { display: block; }
+
+  .progress-wrap {
+    background: rgba(245,241,234,0.12); border-radius: 999px;
+    height: 10px; overflow: hidden; margin-bottom: 20px;
+  }
+  .progress-bar {
+    height: 100%; width: 0%; background: var(--accent);
+    border-radius: 999px; transition: width 0.4s ease;
+  }
+  .card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 16px; margin-bottom: 16px;
+  }
+  .upload-zone {
+    height: 40vh; min-height: 200px; border: 1px dashed var(--border);
+    border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; overflow: hidden; position: relative; margin-bottom: 16px;
+  }
+  .upload-zone img { width: 100%; height: 100%; object-fit: cover; border-radius: 12px; }
+  .upload-zone span { color: var(--text-dim); font-size: 14px; }
+  input[type='file'] { display: none; }
+  .btn-checkin {
+    width: 100%; height: 48px; border: none; border-radius: 999px;
+    background: var(--accent); color: #1A1A1A; font-weight: 700; font-size: 16px;
+    font-family: inherit; cursor: pointer; transition: transform 0.15s ease;
+  }
+  .btn-checkin:active { transform: scale(0.97); }
+  .btn-checkin:disabled { cursor: default; }
+  .status { text-align: center; font-size: 13px; color: var(--text-dim); margin-top: 8px; line-height: 1.6; }
+  .timeline-title { font-size: 16px; font-weight: 600; margin: 20px 0 12px; }
+  .timeline-item { display: flex; gap: 12px; align-items: center; margin-bottom: 12px; }
+  .timeline-img {
+    width: 64px; height: 64px; border-radius: 12px;
+    background: #333; flex-shrink: 0; overflow: hidden;
+  }
+  .timeline-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .timeline-text p { font-size: 14px; color: var(--text-dim); }
+  .timeline-text strong { font-size: 15px; display: block; margin-bottom: 4px; }
+  .timeline-empty { font-size: 13px; line-height: 1.7; color: var(--text-dim); }
+
+  /* 动物星球 */
+  .section-title { font-size: 16px; font-weight: 600; margin-bottom: 12px; }
+  .field {
+    display: block; width: 100%; margin-bottom: 10px; padding: 12px 14px;
+    background: rgba(245,241,234,0.06); border: 1px solid var(--border);
+    border-radius: 12px; color: var(--text); font-family: inherit;
+    font-size: 16px; line-height: 1.6; outline: none;
+  }
+  .field:focus { border-color: var(--accent); }
+  .field::placeholder { color: var(--text-dim); }
+  textarea.field { min-height: 110px; resize: vertical; }
+  input[type='date'].field { color-scheme: dark; }
+  .counter { text-align: right; font-size: 12px; color: var(--text-dim); margin: -2px 2px 12px; }
+  .photo-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+  .btn-ghost {
+    min-height: 48px; padding: 0 22px; border-radius: 999px;
+    border: 1px solid var(--accent); background: transparent; color: var(--accent);
+    font-family: inherit; font-size: 15px; font-weight: 600; cursor: pointer;
+  }
+  .btn-ghost:active { transform: scale(0.97); }
+  .btn-ghost:disabled { opacity: 0.45; cursor: default; transform: none; }
+  .quota { font-size: 13px; color: var(--text-dim); }
+  .quota.full { color: var(--danger); }
+  .thumb-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+    gap: 8px; margin-bottom: 12px;
+  }
+  .thumb { position: relative; aspect-ratio: 1 / 1; border-radius: 10px; overflow: hidden; background: #333; }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb-del {
+    position: absolute; top: 4px; right: 4px; width: 24px; height: 24px;
+    border: none; border-radius: 50%; background: rgba(0,0,0,0.65); color: #fff;
+    font-size: 14px; line-height: 1; cursor: pointer;
+  }
+  .post-card {
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 16px; padding: 16px; margin-bottom: 14px;
+  }
+  .post-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .post-title { font-size: 16px; font-weight: 700; word-break: break-word; }
+  .post-date { font-size: 12px; color: var(--text-dim); white-space: nowrap; }
+  .post-content {
+    font-size: 14px; line-height: 1.75; color: var(--text-dim);
+    margin-top: 8px; white-space: pre-wrap; word-break: break-word;
+  }
+  .post-gallery { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .post-gallery img {
+    width: 100%; aspect-ratio: 1 / 1; object-fit: cover;
+    border-radius: 10px; display: block;
+  }
+  .planet-empty { font-size: 13px; line-height: 1.7; color: var(--text-dim); }
+
+  @media (min-width: 768px) {
+    .main-grid { display: grid; grid-template-columns: 1.5fr 1fr; gap: 20px; }
+    .upload-zone { height: 300px; }
+  }
+  @media (max-width: 520px) {
+    body { padding: 14px; }
+    .title { font-size: 19px; }
+    .btn-checkin { height: 52px; font-size: 17px; }
+    .btn-ghost { width: 100%; justify-content: center; }
+    .photo-actions { gap: 8px; }
+    .quota { width: 100%; }
+    .post-gallery { grid-template-columns: repeat(2, 1fr); }
+    .thumb-grid { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
+  }
+</style>
+</head>
+<body>
+<div class='app'>
+  <div class='header'>
+    <div class='title'>宠物日记</div>
+    <div class='streak' id='streak'>连续 0 天</div>
+  </div>
+
+  <div class='tabs'>
+    <button class='tab active' id='tabCheckin' type='button'>我的打卡</button>
+    <button class='tab' id='tabPlanet' type='button'>动物星球</button>
+  </div>
+
+  <section class='view active' id='viewCheckin'>
+    <div class='progress-wrap'><div class='progress-bar' id='progressBar'></div></div>
+    <div class='main-grid'>
+      <div class='card'>
+        <div class='upload-zone' id='uploadZone'>
+          <span id='uploadHint'>点击上传宠物照片</span>
+          <img id='preview' style='display:none;' alt='预览'>
+        </div>
+        <input type='file' id='fileInput' accept='image/*'>
+        <button class='btn-checkin' id='checkinBtn' type='button'>今日打卡</button>
+        <div class='status' id='statusText'>今天还没有打卡</div>
+      </div>
+
+      <div class='card'>
+        <div class='timeline-title'>成长时间线</div>
+        <div id='timelineList'>
+          <p class='timeline-empty'>还没有打卡记录，今天开始记录第一天吧。</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class='view' id='viewPlanet'>
+    <div class='card'>
+      <div class='section-title'>写一篇动物日记</div>
+      <input class='field' id='planetTitle' maxlength='30' placeholder='动物名字 / 标题（必填，30 字内）'>
+      <input class='field' type='date' id='planetDate'>
+      <textarea class='field' id='planetContent' maxlength='500' rows='4' placeholder='今天这只小动物做了什么…'></textarea>
+      <div class='counter'><span id='planetCounter'>0</span> / 500</div>
+      <div class='photo-actions'>
+        <button class='btn-ghost' id='planetPickBtn' type='button'>添加照片</button>
+        <span class='quota' id='planetQuota'>今日还可上传 10 张</span>
+      </div>
+      <input type='file' id='planetFileInput' accept='image/*' multiple>
+      <div class='thumb-grid' id='planetThumbs'></div>
+      <button class='btn-checkin' id='planetSubmitBtn' type='button'>发布日记</button>
+      <div class='status' id='planetStatus'>仅保存在本机浏览器，不上传服务器</div>
+    </div>
+
+    <div class='section-title'>动物日记</div>
+    <div id='planetList'>
+      <p class='planet-empty'>还没有日记，写下第一篇吧。</p>
+    </div>
+  </section>
+ </div>
+
+<script>
+/* ========== 常量 ========== */
+const DB_NAME = 'pet-checkin-db';
+const DB_VERSION = 2;
+const PHOTO_STORE = 'photos';
+const PLANET_STORE = 'planetPosts';
+const LS_DATES = 'pet-checkin-dates-v1';
+const PENDING_KEY = 'pending';
+const MAX_BYTES = 500 * 1024;
+const MAX_SIDE = 1600;
+const MAX_PHOTOS_PER_POST = 9;
+const DAILY_PHOTO_LIMIT = 10;
+const MAX_CONTENT_CHARS = 500;
+
+/* ========== 打卡页元素 ========== */
+const fileInput = document.getElementById('fileInput');
+const uploadZone = document.getElementById('uploadZone');
+const preview = document.getElementById('preview');
+const uploadHint = document.getElementById('uploadHint');
+const checkinBtn = document.getElementById('checkinBtn');
+const streakEl = document.getElementById('streak');
+const progressBar = document.getElementById('progressBar');
+const statusText = document.getElementById('statusText');
+const timelineList = document.getElementById('timelineList');
+
+/* ========== 模式切换元素 ========== */
+const tabCheckin = document.getElementById('tabCheckin');
+const tabPlanet = document.getElementById('tabPlanet');
+const viewCheckin = document.getElementById('viewCheckin');
+const viewPlanet = document.getElementById('viewPlanet');
+
+/* ========== 动物星球元素 ========== */
+const planetTitle = document.getElementById('planetTitle');
+const planetDate = document.getElementById('planetDate');
+const planetContent = document.getElementById('planetContent');
+const planetCounter = document.getElementById('planetCounter');
+const planetPickBtn = document.getElementById('planetPickBtn');
+const planetFileInput = document.getElementById('planetFileInput');
+const planetThumbs = document.getElementById('planetThumbs');
+const planetSubmitBtn = document.getElementById('planetSubmitBtn');
+const planetStatus = document.getElementById('planetStatus');
+const planetQuota = document.getElementById('planetQuota');
+const planetList = document.getElementById('planetList');
+
+/* ========== 本地日期工具 ========== */
+const pad2 = (n) => String(n).padStart(2, '0');
+
+function dateKey(d = new Date()) {
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+
+function shiftDate(d, delta) {
+  const x = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  x.setDate(x.getDate() + delta);
+  return x;
+}
+
+function prettyDate(key) {
+  const parts = key.split('-');
+  return Number(parts[1]) + '月' + Number(parts[2]) + '日';
+}
+
+function formatDateLong(key) {
+  if (typeof key !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(key)) return key || '';
+  const parts = key.split('-');
+  return parts[0] + '年' + Number(parts[1]) + '月' + Number(parts[2]) + '日';
+}
+
+/* ========== localStorage：打卡日期 ========== */
+function loadDates() {
+  try {
+    const raw = localStorage.getItem(LS_DATES);
+    const arr = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(arr)) return [];
+    return arr.filter((v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v));
+  } catch (err) {
+    console.warn('读取打卡记录失败', err);
+    return [];
+  }
+}
+
+function saveDates(dates) {
+  const unique = Array.from(new Set(dates)).sort();
+  try {
+    localStorage.setItem(LS_DATES, JSON.stringify(unique));
+  } catch (err) {
+    console.warn('写入打卡记录失败', err);
+  }
+  return unique;
+}
+
+/* 连续天数：今天已打卡则从今天回溯，否则从昨天回溯，遇到断档停止 */
+function calcStreak(dates) {
+  const set = new Set(dates);
+  let cursor = new Date();
+  if (!set.has(dateKey(cursor))) cursor = shiftDate(cursor, -1);
+  let count = 0;
+  while (set.has(dateKey(cursor))) {
+    count += 1;
+    cursor = shiftDate(cursor, -1);
+  }
+  return count;
+}
+
+/* ========== IndexedDB ========== */
+let dbPromise = null;
+
+function openDB() {
+  if (dbPromise) return dbPromise;
+  dbPromise = new Promise((resolve, reject) => {
+    if (!window.indexedDB) {
+      reject(new Error('当前浏览器不支持 IndexedDB'));
+      return;
+    }
+    const req = indexedDB.open(DB_NAME, DB_VERSION);
+    req.onupgradeneeded = () => {
+      const db = req.result;
+      if (!db.objectStoreNames.contains(PHOTO_STORE)) {
+        db.createObjectStore(PHOTO_STORE, { keyPath: 'key' });
+      }
+      if (!db.objectStoreNames.contains(PLANET_STORE)) {
+        const store = db.createObjectStore(PLANET_STORE, { keyPath: 'id' });
+        store.createIndex('byCreatedAt', 'createdAt', { unique: false });
+      }
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error || new Error('IndexedDB 打开失败'));
+    req.onblocked = () => console.warn('数据库升级被其他标签页阻塞，请关闭后刷新');
+  });
+  return dbPromise;
+}
+
+/* 打卡照片 */
+async function putPhoto(key, blob) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(PHOTO_STORE, 'readwrite');
+    tx.objectStore(PHOTO_STORE).put({
+      key: key,
+      blob: blob,
+      type: blob.type || 'image/jpeg',
+      size: blob.size,
+      updatedAt: Date.now()
+    });
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('写入照片被中断'));
+  });
+}
+
+async function getPhoto(key) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(PHOTO_STORE, 'readonly');
+    const req = tx.objectStore(PHOTO_STORE).get(key);
+    req.onsuccess = () => {
+      const row = req.result;
+      resolve(row && row.blob ? row.blob : null);
+    };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function getAllPhotos() {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const map = new Map();
+    const tx = db.transaction(PHOTO_STORE, 'readonly');
+    const req = tx.objectStore(PHOTO_STORE).getAll();
+    req.onsuccess = () => {
+      (req.result || []).forEach((row) => {
+        if (row && row.key && row.blob) map.set(row.key, row.blob);
+      });
+      resolve(map);
+    };
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function deletePhoto(key) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(PHOTO_STORE, 'readwrite');
+    tx.objectStore(PHOTO_STORE).delete(key);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+/* 动物日记 */
+async function putPost(post) {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(PLANET_STORE, 'readwrite');
+    tx.objectStore(PLANET_STORE).put(post);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error || new Error('写入日记被中断'));
+  });
+}
+
+async function getAllPosts() {
+  const db = await openDB();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(PLANET_STORE, 'readonly');
+    const req = tx.objectStore(PLANET_STORE).getAll();
+    req.onsuccess = () => resolve(req.result || []);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function safeGetPhoto(key) {
+  try { return await getPhoto(key); } catch (err) { console.warn(err); return null; }
+}
+
+async function safeGetAllPhotos() {
+  try { return await getAllPhotos(); } catch (err) { console.warn(err); return new Map(); }
+}
+
+async function safeGetAllPosts() {
+  try { return await getAllPosts(); } catch (err) { console.warn(err); return []; }
+}
+
+/* 今日（按本地日期）已上传的照片张数 */
+function countPhotosCreatedOn(posts, day) {
+  return posts.reduce((sum, post) => {
+    if (post && post.createdDate === day && post.photos) return sum + post.photos.length;
+    return sum;
+  }, 0);
+}
+
+/* ========== Canvas 压缩：保证输出 ≤ 500KB ========== */
+function loadImage(file) {
+  return new Promise((resolve, reject) => {
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('图片解码失败，请换一张')); };
+    img.src = url;
+  });
+}
+
+function canvasToBlob(canvas, quality) {
+  return new Promise((resolve) => {
+    if (typeof canvas.toBlob !== 'function') { resolve(null); return; }
+    canvas.toBlob((blob) => resolve(blob), 'image/jpeg', quality);
+  });
+}
+
+async function compressImage(file, maxBytes = MAX_BYTES) {
+  if (!file) throw new Error('没有选择文件');
+  if (!file.type || !file.type.startsWith('image/')) throw new Error('请选择图片文件');
+
+  const img = await loadImage(file);
+  const nw = img.naturalWidth || img.width;
+  const nh = img.naturalHeight || img.height;
+  const scale = Math.min(1, MAX_SIDE / Math.max(nw, nh));
+  let w = Math.max(1, Math.round(nw * scale));
+  let h = Math.max(1, Math.round(nh * scale));
+  let quality = 0.9;
+
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+
+  for (let i = 0; i < 20; i += 1) {
+    canvas.width = w;
+    canvas.height = h;
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(img, 0, 0, w, h);
+
+    const blob = await canvasToBlob(canvas, quality);
+    if (!blob) throw new Error('压缩失败：浏览器不支持 canvas.toBlob');
+    if (blob.size <= maxBytes) return blob;
+
+    if (quality > 0.62) {
+      quality = Math.round((quality - 0.08) * 100) / 100;
+      continue;
+    }
+    if (w <= 360 || h <= 360) return blob;
+    w = Math.max(1, Math.round(w * 0.85));
+    h = Math.max(1, Math.round(h * 0.85));
+    quality = 0.85;
+  }
+
+  const last = await canvasToBlob(canvas, 0.55);
+  if (!last) throw new Error('压缩失败');
+  return last;
+}
+
+function formatSize(bytes) {
+  if (bytes < 1024) return bytes + ' B';
+  if (bytes < 1024 * 1024) return Math.round(bytes / 1024) + ' KB';
+  return (bytes / 1024 / 1024).toFixed(2) + ' MB';
+}
+
+/* ========== 打卡：预览与渲染 ========== */
+let previewUrl = null;
+let pendingBlob = null;
+let isCheckedToday = false;
+let busy = false;
+let storageBroken = false;
+let timelineUrls = [];
+
+function setPreview(blob) {
+  if (previewUrl) { URL.revokeObjectURL(previewUrl); previewUrl = null; }
+  if (!blob) {
+    preview.removeAttribute('src');
+    preview.style.display = 'none';
+    uploadHint.style.display = '';
+    return;
+  }
+  previewUrl = URL.createObjectURL(blob);
+  preview.src = previewUrl;
+  preview.style.display = 'block';
+  uploadHint.style.display = 'none';
+}
+
+async function renderTimeline(dates) {
+  if (!timelineList) return;
+  timelineUrls.forEach((u) => URL.revokeObjectURL(u));
+  timelineUrls = [];
+
+  const sorted = Array.from(new Set(dates)).sort();
+  timelineList.textContent = '';
+
+  if (!sorted.length) {
+    const empty = document.createElement('p');
+    empty.className = 'timeline-empty';
+    empty.textContent = '还没有打卡记录，今天开始记录第一天吧。';
+    timelineList.appendChild(empty);
+    return;
+  }
+
+  const photos = await safeGetAllPhotos();
+  const today = dateKey();
+  const frag = document.createDocumentFragment();
+
+  sorted.forEach((date, index) => {
+    const item = document.createElement('div');
+    item.className = 'timeline-item';
+
+    const imgBox = document.createElement('div');
+    imgBox.className = 'timeline-img';
+    const blob = photos.get(date);
+    if (blob) {
+      const url = URL.createObjectURL(blob);
+      timelineUrls.push(url);
+      const im = document.createElement('img');
+      im.src = url;
+      im.alt = prettyDate(date) + ' 打卡照片';
+      imgBox.appendChild(im);
+    }
+
+    const text = document.createElement('div');
+    text.className = 'timeline-text';
+    const strong = document.createElement('strong');
+    strong.textContent = '第 ' + (index + 1) + ' 天 · ' + prettyDate(date);
+    const p = document.createElement('p');
+    p.textContent = date === today ? '今天已打卡' : date;
+    text.appendChild(strong);
+    text.appendChild(p);
+
+    item.appendChild(imgBox);
+    item.appendChild(text);
+    frag.appendChild(item);
+  });
+
+  timelineList.appendChild(frag);
+}
+
+async function refresh() {
+  const dates = loadDates();
+  const today = dateKey();
+  isCheckedToday = dates.includes(today);
+  const streak = calcStreak(dates);
+
+  streakEl.textContent = '连续 ' + streak + ' 天';
+  progressBar.style.width = Math.min((streak / 30) * 100, 100) + '%';
+
+  const todayPhoto = await safeGetPhoto(today);
+  const draftPhoto = todayPhoto ? null : await safeGetPhoto(PENDING_KEY);
+  pendingBlob = todayPhoto ? null : draftPhoto;
+  setPreview(todayPhoto || draftPhoto);
+
+  checkinBtn.disabled = isCheckedToday;
+  checkinBtn.textContent = isCheckedToday ? '今日已打卡' : '今日打卡';
+  checkinBtn.style.opacity = isCheckedToday ? '0.6' : '1';
+
+  if (isCheckedToday) {
+    statusText.textContent = '今天已打卡 · 累计 ' + dates.length + ' 天，明天继续';
+  } else if (draftPhoto) {
+    statusText.textContent = '照片已就绪（' + formatSize(draftPhoto.size) + '），点击「今日打卡」保存';
+  } else {
+    statusText.textContent = '今天还没有打卡';
+  }
+
+  await renderTimeline(dates);
+}
+
+/* ========== 动物星球：状态 ========== */
+let pendingPhotos = [];
+let planetBusy = false;
+let thumbUrls = [];
+let postUrls = [];
+
+function clearThumbUrls() {
+  thumbUrls.forEach((u) => URL.revokeObjectURL(u));
+  thumbUrls = [];
+}
+
+function clearPostUrls() {
+  postUrls.forEach((u) => URL.revokeObjectURL(u));
+  postUrls = [];
+}
+
+function updateCounter() {
+  planetCounter.textContent = String(planetContent.value.length);
+}
+
+function renderThumbs() {
+  clearThumbUrls();
+  planetThumbs.textContent = '';
+
+  pendingPhotos.forEach((item, index) => {
+    const box = document.createElement('div');
+    box.className = 'thumb';
+
+    const url = URL.createObjectURL(item.blob);
+    thumbUrls.push(url);
+    const im = document.createElement('img');
+    im.src = url;
+    im.alt = '待发布照片 ' + (index + 1);
+
+    const del = document.createElement('button');
+    del.type = 'button';
+    del.className = 'thumb-del';
+    del.textContent = '×';
+    del.setAttribute('aria-label', '移除第 ' + (index + 1) + ' 张照片');
+    del.addEventListener('click', () => {
+      pendingPhotos.splice(index, 1);
+      renderThumbs();
+      renderPlanet().catch((err) => console.warn(err));
+    });
+
+    box.appendChild(im);
+    box.appendChild(del);
+    planetThumbs.appendChild(box);
+  });
+}
+
+async function renderPlanet() {
+  const posts = await safeGetAllPosts();
+  posts.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+  const today = dateKey();
+  const usedToday = countPhotosCreatedOn(posts, today);
+
+  clearPostUrls();
+  planetList.textContent = '';
+
+  if (!posts.length) {
+    const empty = document.createElement('p');
+    empty.className = 'planet-empty';
+    empty.textContent = '还没有日记，写下第一篇吧。';
+    planetList.appendChild(empty);
+  } else {
+    const frag = document.createDocumentFragment();
+
+    posts.forEach((post) => {
+      const card = document.createElement('article');
+      card.className = 'post-card';
+
+      const head = document.createElement('div');
+      head.className = 'post-head';
+      const titleEl = document.createElement('h3');
+      titleEl.className = 'post-title';
+      titleEl.textContent = post.title || '未命名';
+      const dateEl = document.createElement('span');
+      dateEl.className = 'post-date';
+      dateEl.textContent = formatDateLong(post.date || post.createdDate || '');
+      head.appendChild(titleEl);
+      head.appendChild(dateEl);
+      card.appendChild(head);
+
+      if (post.content) {
+        const contentEl = document.createElement('p');
+        contentEl.className = 'post-content';
+        contentEl.textContent = post.content;
+        card.appendChild(contentEl);
+      }
+
+      if (post.photos && post.photos.length) {
+        const gallery = document.createElement('div');
+        gallery.className = 'post-gallery';
+        post.photos.forEach((photo) => {
+          if (!photo || !photo.blob) return;
+          const url = URL.createObjectURL(photo.blob);
+          postUrls.push(url);
+          const im = document.createElement('img');
+          im.src = url;
+          im.alt = (post.title || '动物日记') + ' 照片';
+          gallery.appendChild(im);
+        });
+        card.appendChild(gallery);
+      }
+
+      frag.appendChild(card);
+    });
+
+    planetList.appendChild(frag);
+  }
+
+  const dailyLeft = Math.max(0, DAILY_PHOTO_LIMIT - usedToday - pendingPhotos.length);
+  const postLeft = MAX_PHOTOS_PER_POST - pendingPhotos.length;
+
+  if (postLeft <= 0) {
+    planetQuota.textContent = '本篇已达 9 张上限';
+    planetQuota.classList.add('full');
+  } else if (dailyLeft <= 0) {
+    planetQuota.textContent = '今日已达 10 张上限';
+    planetQuota.classList.add('full');
+  } else {
+    planetQuota.textContent = '今日还可上传 ' + dailyLeft + ' 张 · 本篇 ' + pendingPhotos.length + '/' + MAX_PHOTOS_PER_POST;
+    planetQuota.classList.remove('full');
+  }
+
+  planetPickBtn.disabled = (dailyLeft <= 0) || (postLeft <= 0);
+}
+
+/* ========== 动物星球：交互 ========== */
+planetPickBtn.addEventListener('click', () => planetFileInput.click());
+planetContent.addEventListener('input', updateCounter);
+
+planetFileInput.addEventListener('change', async (event) => {
+  const files = Array.from(event.target.files || []);
+  event.target.value = '';
+  if (!files.length) return;
+
+  if (planetBusy) {
+    planetStatus.textContent = '正在处理上一批照片，请稍候';
+    return;
+  }
+
+  const posts = await safeGetAllPosts();
+  const usedToday = countPhotosCreatedOn(posts, dateKey());
+  const dailyLeft = Math.max(0, DAILY_PHOTO_LIMIT - usedToday - pendingPhotos.length);
+  const postLeft = MAX_PHOTOS_PER_POST - pendingPhotos.length;
+
+  if (dailyLeft <= 0) {
+    planetStatus.textContent = '今日已达 10 张上限';
+    return;
+  }
+  if (postLeft <= 0) {
+    planetStatus.textContent = '本篇已达 9 张上限';
+    return;
+  }
+
+  const take = Math.min(dailyLeft, postLeft, files.length);
+  const selected = files.slice(0, take);
+  const skipped = files.length - take;
+
+  planetBusy = true;
+  planetSubmitBtn.disabled = true;
+  planetPickBtn.disabled = true;
+  planetStatus.textContent = '正在压缩 ' + take + ' 张照片…';
+
+  let failed = 0;
+  for (const file of selected) {
+    try {
+      const blob = await compressImage(file);
+      pendingPhotos.push({
+        blob: blob,
+        name: file.name || 'photo',
+        type: blob.type || 'image/jpeg',
+        size: blob.size
+      });
+    } catch (err) {
+      console.warn(err);
+      failed += 1;
+    }
+  }
+
+  planetBusy = false;
+  planetSubmitBtn.disabled = false;
+
+  renderThumbs();
+  await renderPlanet();
+
+  const total = pendingPhotos.reduce((sum, item) => sum + item.size, 0);
+  let msg = '待发布 ' + pendingPhotos.length + ' 张，合计 ' + formatSize(total);
+  if (skipped > 0) msg += '；' + skipped + ' 张未添加（超出限制）';
+  if (failed > 0) msg += '；' + failed + ' 张处理失败';
+  planetStatus.textContent = msg;
+});
+
+planetSubmitBtn.addEventListener('click', async () => {
+  if (planetBusy) return;
+
+  const title = planetTitle.value.trim();
+  if (!title) {
+    planetStatus.textContent = '请填写动物名字或标题';
+    planetTitle.focus();
+    return;
+  }
+
+  const content = planetContent.value.trim();
+  const dateValue = planetDate.value || dateKey();
+
+  const posts = await safeGetAllPosts();
+  const today = dateKey();
+  const usedToday = countPhotosCreatedOn(posts, today);
+  if (usedToday + pendingPhotos.length > DAILY_PHOTO_LIMIT) {
+    planetStatus.textContent = '今日已达 10 张上限';
+    return;
+  }
+
+  const post = {
+    id: 'post_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8),
+    title: title.slice(0, 30),
+    content: content.slice(0, MAX_CONTENT_CHARS),
+    date: dateValue,
+    createdDate: today,
+    createdAt: Date.now(),
+    photos: pendingPhotos.map((item) => ({
+      name: item.name,
+      type: item.type,
+      size: item.size,
+      blob: item.blob
+    }))
+  };
+
+  planetBusy = true;
+  planetSubmitBtn.disabled = true;
+
+  try {
+    await putPost(post);
+    planetTitle.value = '';
+    planetContent.value = '';
+    planetDate.value = dateKey();
+    updateCounter();
+
+    pendingPhotos = [];
+    clearThumbUrls();
+    planetThumbs.textContent = '';
+
+    planetStatus.textContent = '已发布 · 仅保存在本机浏览器';
+    await renderPlanet();
+  } catch (err) {
+    console.warn(err);
+    planetStatus.textContent = '保存失败，请重试';
+  } finally {
+    planetBusy = false;
+    planetSubmitBtn.disabled = false;
+  }
+});
+
+/* ========== 打卡：交互 ========== */
+uploadZone.addEventListener('click', () => fileInput.click());
+
+fileInput.addEventListener('change', async (event) => {
+  const file = event.target.files && event.target.files[0];
+  event.target.value = '';
+  if (!file || busy) return;
+
+  busy = true;
+  uploadHint.textContent = '正在压缩…';
+  uploadHint.style.display = '';
+
+  try {
+    const blob = await compressImage(file);
+    if (isCheckedToday) {
+      await putPhoto(dateKey(), blob);
+      setPreview(blob);
+      statusText.textContent = '今日照片已更新（' + formatSize(blob.size) + '）';
+    } else {
+      await putPhoto(PENDING_KEY, blob);
+      pendingBlob = blob;
+      setPreview(blob);
+      statusText.textContent = '照片已就绪（' + formatSize(blob.size) + '），点击「今日打卡」保存';
+    }
+    await renderTimeline(loadDates());
+  } catch (err) {
+    console.warn(err);
+    statusText.textContent = '照片处理失败：' + (err && err.message ? err.message : '请换一张试试');
+    if (!pendingBlob) uploadHint.style.display = '';
+  } finally {
+    busy = false;
+    uploadHint.textContent = '点击上传宠物照片';
+  }
+});
+
+checkinBtn.addEventListener('click', async () => {
+  if (busy || isCheckedToday) return;
+  busy = true;
+  checkinBtn.disabled = true;
+
+  try {
+    const today = dateKey();
+    if (pendingBlob) {
+      await putPhoto(today, pendingBlob);
+      await deletePhoto(PENDING_KEY);
+    }
+    saveDates(loadDates().concat(today));
+    await refresh();
+  } catch (err) {
+    console.warn(err);
+    statusText.textContent = '打卡保存失败，请稍后重试';
+    checkinBtn.disabled = false;
+  } finally {
+    busy = false;
+  }
+});
+
+/* ========== 模式切换 ========== */
+function switchView(showCheckin) {
+  viewCheckin.classList.toggle('active', showCheckin);
+  viewPlanet.classList.toggle('active', !showCheckin);
+  tabCheckin.classList.toggle('active', showCheckin);
+  tabPlanet.classList.toggle('active', !showCheckin);
+
+  if (!showCheckin) {
+    renderPlanet().catch((err) => console.warn(err));
+  }
+}
+
+tabCheckin.addEventListener('click', () => switchView(true));
+tabPlanet.addEventListener('click', () => switchView(false));
+
+/* ========== 启动 ========== */
+(async function init() {
+  try {
+    await openDB();
+  } catch (err) {
+    storageBroken = true;
+    console.warn(err);
+  }
+
+  planetDate.value = dateKey();
+  updateCounter();
+
+  await refresh();
+  await renderPlanet();
+
+  if (storageBroken) {
+    const tip = '本地存储不可用，请用 http:// 本地服务器打开页面';
+    statusText.textContent = tip;
+    planetStatus.textContent = tip;
+  }
+})();
+</script>
+</body>
+</html>
